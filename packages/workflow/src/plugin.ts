@@ -59,12 +59,14 @@ declare global {
     interface Options {
       /** Override/extend the workflow node content templates, keyed by node type. */
       workflowNodes?: Record<string, WorkflowNodeTemplate>
+      /** Viewport policy for newly added workflow nodes. Defaults to pan only. */
+      workflowNodeIntoView?: IntoViewPolicy
       /** 工作流节点名称显示策略；默认保留组合内工作流节点的名称。 */
       workflowLabels?: { showGrouped?: boolean }
     }
 
     interface Commands {
-      addWorkflowNode: (type: string, position?: AddElementPosition, options?: { intoView?: boolean }) => Element2D
+      addWorkflowNode: (type: string, position?: AddElementPosition, options?: Pick<AddElementOptions, 'intoView'>) => Element2D
       /** 校验不过（端点不存在 / 自环 / 重复 / 成环 / 端口方向错）时返回 undefined。 */
       addWorkflowConnection: (
         startId: string,
@@ -79,6 +81,7 @@ declare global {
     }
 
     interface Editor {
+      workflowNodeIntoView: IntoViewPolicy
       /** 工作流标签的宿主显示策略。 */
       workflowLabels: { showGrouped: boolean }
       /** 按 workflowNodes 配置解析某元素在工作流模式下暴露的端口（input/output）。 */
@@ -157,6 +160,7 @@ const DEFAULT_NODES: Record<string, Mce.WorkflowNodeTemplate> = {
 
 export function plugin() {
   return definePlugin((editor, options) => {
+    editor.workflowNodeIntoView = options.workflowNodeIntoView ?? true
     editor.workflowLabels = reactive({ showGrouped: options.workflowLabels?.showGrouped ?? true })
     const { addElement, exec, waitUntilFontLoad, renderEngine, registerMode, registerToolbeltItem, registerIcon } = editor
 
@@ -307,13 +311,13 @@ export function plugin() {
     function addWorkflowNode(
       type: string,
       position?: Mce.AddElementPosition,
-      options: { intoView?: boolean } = {},
+      options: Pick<Mce.AddElementOptions, 'intoView'> = {},
     ): Element2D {
       // 无显式位置（如从工具腰带「+」添加）则放在现有内容右侧（顶对齐），符合工作流从左到右的流向。
       const el = addElement(createWorkflowNode(type), {
         position: position ?? 'right',
         active: true,
-        intoView: options.intoView ?? true,
+        intoView: options.intoView ?? editor.workflowNodeIntoView,
       })
       // 文字节点按内容自适应高度（typography autoHeight）：占位/正文文案高度不定，固定 2048 会
       // 拖出一大截空白框。图片/视频节点是定框撑图，不动。字体异步加载完成后再 fit，避免字形宽度为 0

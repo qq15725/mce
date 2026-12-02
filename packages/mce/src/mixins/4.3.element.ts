@@ -20,8 +20,8 @@ declare global {
       sizeToFit?: boolean
       active?: boolean
       regenId?: boolean
-      /** 添加后只滚动到新元素，不改变缩放（已在视口内则不动）。 */
-      intoView?: boolean
+      /** Omit or pass false to leave the camera untouched after insertion. */
+      intoView?: IntoViewPolicy
     }
 
     interface ResizeElementOptions {
@@ -299,8 +299,7 @@ export default defineMixin((editor) => {
     }
 
     if (intoView) {
-      // 已在视口内则不动，否则平滑带入视图（如从工具腰带添加的较大工作流节点）。
-      exec('scrollTo', elements, { intoView: true, behavior: 'smooth' })
+      exec('scrollTo', elements, { intoView, behavior: 'smooth' })
     }
 
     if (!isArray && !parent) {

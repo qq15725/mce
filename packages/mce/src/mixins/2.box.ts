@@ -17,6 +17,8 @@ declare global {
       globalToDrawboard: (point: { x: number, y: number }) => { x: number, y: number }
       drawboardToGlobal: (point: { x: number, y: number }) => { x: number, y: number }
       viewportAabb: ComputedRef<Aabb2D>
+      /** World-space area available after editor controls and application panels. */
+      paddedViewportAabb: ComputedRef<Aabb2D>
       rootAabb: ComputedRef<Aabb2D>
       selectionAabb: ComputedRef<Aabb2D>
       selectionAabbInDrawboard: ComputedRef<Aabb2D>
@@ -37,6 +39,7 @@ export default defineMixin((editor) => {
     isFrameNode,
     drawboardAabb,
     screenControlsOffset,
+    screenCenterOffset,
     getGlobalPointer,
   } = editor
 
@@ -304,6 +307,16 @@ export default defineMixin((editor) => {
       height: p2.y - p1.y,
     })
   })
+  const paddedViewportAabb = computed(() => {
+    const { left, top, right, bottom } = screenCenterOffset.value
+    const { width, height } = drawboardAabb.value
+    const { zoom } = camera.value
+    return new Aabb2D({
+      ...drawboardToGlobal({ x: left, y: top }),
+      width: Math.max(0, width - left - right) / zoom.x,
+      height: Math.max(0, height - top - bottom) / zoom.y,
+    })
+  })
   const rootAabb = computed(() => getAabb(root.value.children))
   const selectionAabb = computed(() => getAabb(selection.value))
   const selectionAabbInDrawboard = computed(() => aabbToDrawboardAabb(selectionAabb.value))
@@ -320,6 +333,7 @@ export default defineMixin((editor) => {
     globalToDrawboard,
     drawboardToGlobal,
     viewportAabb,
+    paddedViewportAabb,
     rootAabb,
     selectionAabb,
     selectionAabbInDrawboard,

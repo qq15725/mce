@@ -20,6 +20,7 @@ const {
   t,
   workflowPortsOf,
   workflowLabels,
+  workflowNodeIntoView,
 } = useEditor()
 
 // hover / 选中节点或连线时，相关连线沿数据方向流动高亮（引擎 shader 驱动）。
@@ -246,7 +247,8 @@ function chooseNodeType(type: string): void {
   node.style.left = m.port.kind === 'output' ? m.position.x : m.position.x - w
   node.style.top = m.position.y - h / 2
   node.updateGlobalTransform()
-  exec('scrollTo', [node], { intoView: true, behavior: 'smooth' })
+  if (workflowNodeIntoView)
+    exec('scrollTo', [node], { intoView: workflowNodeIntoView, behavior: 'smooth' })
   connect(m.port, m.sourceId, node.id, workflowPortsOf(node))
 }
 

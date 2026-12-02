@@ -21,8 +21,11 @@ declare global {
         | { x: number, y: number }
         | Element2D[]
 
+    /** true pans only; fit-if-needed also scales oversized targets down to the available viewport. */
+    type IntoViewPolicy = boolean | 'fit-if-needed'
+
     interface ScrollToOptions {
-      intoView?: boolean
+      intoView?: IntoViewPolicy
       duration?: number
       behavior?: 'smooth' | 'instant'
     }
@@ -37,11 +40,13 @@ declare global {
 export default definePlugin((editor) => {
   const {
     registerConfig,
+    exec,
     camera,
     getAabb,
     selectionAabb,
     rootAabb,
     viewportAabb,
+    paddedViewportAabb,
     screenCenter,
     screenCenterOffset,
   } = editor
@@ -93,8 +98,16 @@ export default definePlugin((editor) => {
             break
         }
       }
-      if (intoView && viewportAabb.value.contains(aabb)) {
+      const viewport = intoView === 'fit-if-needed' ? paddedViewportAabb : viewportAabb
+      if (intoView && viewport.value.contains(aabb)) {
         return
+      }
+      if (intoView === 'fit-if-needed') {
+        const { width, height } = viewport.value
+        if (!width || !height)
+          return
+        if (aabb.width > width || aabb.height > height)
+          return exec('zoomTo', target, { strategy: 'contain', behavior, duration })
       }
       targetPosition = { x: aabb.left + aabb.width / 2, y: aabb.top + aabb.height / 2 }
       offset.x = -_screenCenter.x
