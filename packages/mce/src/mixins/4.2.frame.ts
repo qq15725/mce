@@ -9,8 +9,16 @@ declare global {
       /** Minimum visible spacing for relative insertions, in screen pixels. */
       minFrameScreenGap?: number
     }
+    interface FrameOverlayOptions {
+      side: 'left' | 'right' | 'top' | 'bottom'
+      width: number
+      height: number
+      gap?: number
+    }
     interface Editor {
       getFrameGap: (axis: 'x' | 'y') => number
+      /** Whether a start-aligned overlay fits beside the frame in drawboard pixels without covering another frame. */
+      canPlaceFrameOverlay: (frame: Element2D, options: FrameOverlayOptions) => boolean
       verticallyOrderedFrames: ComputedRef<Element2D[]>
       duplicateStackedFrame: (frame: Element2D) => Element2D | undefined
       moveStackedFrame: (frame: Element2D, direction: -1 | 1) => void
@@ -63,6 +71,37 @@ export default defineMixin((editor, options) => {
     return minimum ? Math.max(gap, Math.ceil(minimum / (editor.camera.value.zoom[axis] || 1))) : gap
   }
 
+  function canPlaceFrameOverlay(frame: Element2D, { side, width, height, gap = 0 }: Mce.FrameOverlayOptions) {
+    const anchor = editor.getAabb(frame, 'drawboard')
+    let left = anchor.left
+    let top = anchor.top
+    switch (side) {
+      case 'left':
+        left -= width + gap
+        break
+      case 'right':
+        left = anchor.right + gap
+        break
+      case 'top':
+        top -= height + gap
+        break
+      case 'bottom':
+        top = anchor.bottom + gap
+        break
+    }
+    const right = left + width
+    const bottom = top + height
+    const viewport = editor.drawboardAabb.value
+    if (!(width > 0 && height > 0 && left >= 0 && top >= 0 && right <= viewport.width && bottom <= viewport.height))
+      return false
+    return !frames.value.some((other) => {
+      if (other.id === frame.id)
+        return false
+      const box = editor.getAabb(other, 'drawboard')
+      return box.left < right && box.right > left && box.top < bottom && box.bottom > top
+    })
+  }
+
   function duplicateStackedFrame(frame: Element2D) {
     const pages = verticallyOrderedFrames.value
     const index = pages.findIndex(page => page.equal(frame))
@@ -97,6 +136,7 @@ export default defineMixin((editor, options) => {
 
   Object.assign(editor, {
     getFrameGap,
+    canPlaceFrameOverlay,
     verticallyOrderedFrames,
     duplicateStackedFrame,
     moveStackedFrame,

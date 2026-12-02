@@ -2,6 +2,36 @@ import { expect, it } from 'vitest'
 import { reactive, shallowRef } from 'vue'
 import frameMixin from '../src/mixins/4.2.frame'
 
+it('keeps frame overlays inside the drawboard and clear of neighboring frames at each zoom', () => {
+  const anchor = { id: 'first', left: 100, top: 100, width: 100, height: 100 }
+  const neighbor = { ...anchor, id: 'next', left: 252 }
+  let zoom = 1
+  const editor: any = {
+    frames: shallowRef([anchor, neighbor]),
+    drawboardAabb: shallowRef({ left: 70, top: 80, width: 400, height: 300 }),
+    getAabb(frame: typeof anchor, space: string) {
+      expect(space).toBe('drawboard')
+      return { left: frame.left * zoom, top: frame.top * zoom, right: (frame.left + frame.width) * zoom, bottom: (frame.top + frame.height) * zoom }
+    },
+  }
+  frameMixin(editor, {})
+  const overlay = { side: 'right', width: 40, height: 80, gap: 12 }
+  expect(editor.canPlaceFrameOverlay(anchor, overlay)).toBe(true) // touching the neighbor's edge
+  zoom = 0.5
+  expect(editor.canPlaceFrameOverlay(anchor, overlay)).toBe(false)
+  zoom = 1
+  neighbor.left = 212
+  neighbor.top = 180
+  expect(editor.canPlaceFrameOverlay(anchor, overlay)).toBe(true)
+  neighbor.top--
+  expect(editor.canPlaceFrameOverlay(anchor, overlay)).toBe(false)
+  for (const side of ['left', 'right', 'top', 'bottom']) {
+    expect(editor.canPlaceFrameOverlay(anchor, { ...overlay, side, gap: 400 })).toBe(false)
+  }
+  anchor.left = -260
+  expect(editor.canPlaceFrameOverlay(anchor, overlay)).toBe(false)
+})
+
 it('duplicates a sibling, shifts unequal heights, and preserves the gap when moving', () => {
   const makePage = (top: number, height: number) => ({
     style: reactive({ top, height, left: 12 }),

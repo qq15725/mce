@@ -1,7 +1,7 @@
 {
   "name": "@mce/openxml",
   "type": "module",
-  "version": "0.36.48",
+  "version": "0.36.49",
   "description": "Openxml plugin for mce",
   "author": "wxm",
   "license": "MIT",
