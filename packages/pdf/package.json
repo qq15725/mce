@@ -1,7 +1,7 @@
 {
   "name": "@mce/pdf",
   "type": "module",
-  "version": "0.36.49",
+  "version": "0.36.50",
   "description": "PDF plugin for mce",
   "author": "wxm",
   "license": "MIT",

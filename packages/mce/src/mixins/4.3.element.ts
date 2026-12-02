@@ -98,6 +98,11 @@ export default defineMixin((editor) => {
     } = options
 
     const parentAabb = parent ? getAabb(parent) : undefined
+    // The root has no box of its own. Capture its contents before the new nodes join them.
+    const atRoot = !parent || parent.id === root.value.id
+    const rootAnchor = atRoot && typeof position === 'string' && position !== 'pointer' && position !== 'screenCenter'
+      ? rootAabb.value
+      : undefined
 
     const isArray = Array.isArray(value)
     let offsetIndex = index
@@ -190,7 +195,7 @@ export default defineMixin((editor) => {
             globalPosition.y -= aabb.height / 2
             break
           default: {
-            const _parentAabb = parentAabb ?? rootAabb.value
+            const _parentAabb = rootAnchor ?? parentAabb ?? rootAabb.value
             const anchor = parseAnchor(position as Mce.Anchor)
             const frameGap = editor.getFrameGap(anchor.side === 'top' || anchor.side === 'bottom' ? 'y' : 'x')
             globalPosition = { x: 0, y: 0 }
@@ -268,17 +273,17 @@ export default defineMixin((editor) => {
         })
       }
       else if (globalPosition) {
+        if (rootAnchor) {
+          globalPosition.x -= aabb.left
+          globalPosition.y -= aabb.top
+        }
+        else if (parentAabb) {
+          globalPosition.x = parentAabb.left - globalPosition.x
+          globalPosition.y = parentAabb.top - globalPosition.y
+        }
         elements.forEach((el) => {
-          el.style.left += Math.round(
-            parentAabb
-              ? parentAabb.left - globalPosition.x
-              : globalPosition.x,
-          )
-          el.style.top += Math.round(
-            parentAabb
-              ? parentAabb.top - globalPosition.y
-              : globalPosition.y,
-          )
+          el.style.left += Math.round(globalPosition.x)
+          el.style.top += Math.round(globalPosition.y)
         })
       }
 
