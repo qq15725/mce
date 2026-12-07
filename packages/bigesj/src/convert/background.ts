@@ -1,6 +1,6 @@
 import type { NormalizedBackground } from 'modern-idoc'
 import type { BigeElement } from './types'
-import { isGradient } from 'modern-idoc'
+import { isGradient, normalizeNumber } from 'modern-idoc'
 import { getStyle } from './style'
 import { transformToCropRect } from './transform'
 
@@ -31,6 +31,10 @@ export function convertBackground(el: BigeElement): NormalizedBackground | undef
     ?? el.background?.image
 
   if (image) {
+    // 旧作品的透明度只作用于背景图，隐藏图片时保留下面的底色或渐变。
+    if (normalizeNumber(el.backgroundImageOpacity ?? el.background?.opacity) === 0)
+      return background
+
     background = {
       enabled: true,
       image: image.match(/url\((.+)\)/)?.[1] ?? image,
